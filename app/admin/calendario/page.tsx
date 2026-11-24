@@ -1,6 +1,6 @@
 import { requireSeccion, can } from '@/lib/admin/auth'
 import { getEventosCalendario } from '@/lib/calendario/data'
-import { getAsignacionesCalendario } from '@/lib/calendario/asignaciones'
+import { monitoresDeEventos } from '@/lib/monitores/reglas'
 import { getMonitores } from '@/lib/monitores/data'
 import { AdminHeader } from '@/components/admin/ui'
 import CalendarioClient from './CalendarioClient'
@@ -9,9 +9,9 @@ export const dynamic = 'force-dynamic'
 
 export default async function CalendarioPage() {
   const admin = await requireSeccion('calendario')
-  const [{ eventos, ok }, asignaciones, monitoresTodos] = await Promise.all([
-    getEventosCalendario(), getAsignacionesCalendario(), getMonitores(),
-  ])
+  const [{ eventos, ok }, monitoresTodos] = await Promise.all([getEventosCalendario(), getMonitores()])
+  // Monitores reales de cada evento: los editados a mano o, si no, los de las reglas.
+  const asignaciones = await monitoresDeEventos(eventos)
   // Solo nombre e id: no hace falta mandar más datos del monitor al navegador.
   const monitores = monitoresTodos
     .filter(m => m.estado !== 'inactivo')

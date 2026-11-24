@@ -145,11 +145,12 @@ export default function CalendarioClient({ eventos: ini, servicios, monitores, a
 
 // ─── Panel de un día ────────────────────────────────────────────────────────────
 /** Monitores de un evento: chips para marcar/desmarcar y guardar. */
-function MonitoresEvento({ evento, monitores, asignados, puedeEditar, onGuardar }: {
+export function MonitoresEvento({ evento, monitores, asignados, puedeEditar, onGuardar, abiertoInicial = false }: {
   evento: EventoCalendario; monitores: MonitorLite[]; asignados: string[]; puedeEditar: boolean
   onGuardar: (e: EventoCalendario, ids: string[]) => void
+  abiertoInicial?: boolean
 }) {
-  const [abierto, setAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(abiertoInicial)
   const [sel, setSel] = useState<string[]>(asignados)
   const nombre = (id: string) => monitores.find(m => m.id === id)?.nombre ?? '—'
   const cambiado = [...sel].sort().join() !== [...asignados].sort().join()
@@ -184,7 +185,7 @@ function MonitoresEvento({ evento, monitores, asignados, puedeEditar, onGuardar 
             className="mt-2 w-full bg-pm-red hover:bg-pm-red-dark text-white text-xs font-bold py-1.5 rounded-lg disabled:opacity-40">
             Guardar monitores
           </button>
-          <p className="text-[10px] text-gray-400 mt-1">Les aparecerá en su calendario de monitor.</p>
+          <p className="text-[10px] text-gray-400 mt-1">Les aparecerá en su calendario de monitor. Si quitas a todos, vuelven los automáticos.</p>
         </div>
       )}
     </div>

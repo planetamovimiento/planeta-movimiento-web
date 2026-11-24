@@ -43,6 +43,8 @@ export type Actividad = {
   observaciones: string
   /** Generada sola por una regla del monitor (no se edita ni se borra a mano). */
   auto?: boolean
+  /** Evento del calendario de la empresa del que viene (para editar sus monitores). */
+  evento_id?: string
 }
 
 /**

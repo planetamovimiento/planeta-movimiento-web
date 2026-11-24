@@ -8,6 +8,8 @@ import { crearMonitor, editarMonitor, eliminarMonitor, asignarActividad, editarA
 import { DniPrivado } from './DniPrivado'
 import { HojasHorasAdmin } from './HojasHoras'
 import Calendario from './Calendario'
+import { MonitoresEvento } from '../calendario/CalendarioClient'
+import { asignarMonitoresEvento } from '../calendario/actions'
 import Recursos from './Recursos'
 import type { Monitor, MovimientoMonitor, Actividad, Fichaje, Carpeta, Documento, ReglaMonitor, HojaHoras } from '@/lib/monitores/tipos'
 
@@ -26,6 +28,7 @@ export default function MonitoresAdmin({ monitores, movimientos, actividades, fi
   const [tab, setTab] = useState<Tab>('equipo')
   const [ficha, setFicha] = useState<Monitor | 'nuevo' | null>(null)
   const [actModal, setActModal] = useState<Actividad | 'nueva' | null>(null)
+  const [eventoModal, setEventoModal] = useState<Actividad | null>(null)
   const [monSel, setMonSel] = useState('')
   const [q, setQ] = useState('')
   const [estadoF, setEstadoF] = useState('')
@@ -106,10 +109,15 @@ export default function MonitoresAdmin({ monitores, movimientos, actividades, fi
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <SelectorMonitor monitores={monitores} value={monSel} onChange={setMonSel} />
-              {puedeEditar && <button onClick={() => setActModal('nueva')} className="bg-pm-navy text-white font-bold text-sm px-4 py-2 rounded-xl">+ Asignar actividad</button>}
+              <div className="flex flex-wrap gap-2">
+                <a href="/admin/monitores/imprimir" className="border border-gray-200 hover:border-pm-red text-pm-navy font-bold text-sm px-4 py-2 rounded-xl">🖨️ PDF cumpleaños</a>
+                {puedeEditar && <button onClick={() => setActModal('nueva')} className="bg-pm-navy text-white font-bold text-sm px-4 py-2 rounded-xl">+ Asignar actividad</button>}
+              </div>
             </div>
-            {puedeEditar && <p className="text-xs text-gray-400">Pulsa cualquier actividad del calendario o de la lista para editarla o eliminarla. Las <span className="text-blue-600 font-semibold">azules (⚡)</span> llegan solas por las reglas de cada monitor: se cambian desde su ficha o desde el calendario de origen.</p>}
-            <Calendario actividades={actsFiltradas} nombreMonitor={monSel ? undefined : nombreDe} onEditarActividad={puedeEditar ? a => setActModal(a) : undefined} />
+            {puedeEditar && <p className="text-xs text-gray-400">Pulsa cualquier actividad para editarla. Las <span className="text-blue-600 font-semibold">azules (⚡)</span> (cumpleaños y eventos) llegan solas por las reglas de cada monitor; púlsalas para quitar o añadir monitores en ese evento concreto.</p>}
+            <Calendario actividades={actsFiltradas} nombreMonitor={monSel ? undefined : nombreDe}
+              onEditarActividad={puedeEditar ? a => setActModal(a) : undefined}
+              onEditarEvento={puedeEditar ? a => setEventoModal(a) : undefined} />
             <ListaActividades actividades={actsFiltradas} nombreMonitor={nombreDe} onError={setError} puedeEditar={puedeEditar} onEditar={a => setActModal(a)} />
           </div>
         )}
@@ -188,7 +196,43 @@ export default function MonitoresAdmin({ monitores, movimientos, actividades, fi
         reglas={ficha === 'nuevo' ? [] : (reglas[ficha.id] ?? [])} categoriasEmpresa={categoriasEmpresa} actividadesClub={actividadesClub}
         puedeBorrar={puedeBorrar} puedeEditar={puedeEditar} onClose={() => setFicha(null)} />}
       {actModal && <ActividadModal monitores={monitores} actividad={actModal === 'nueva' ? null : actModal} monSelDefault={monSel} onClose={() => setActModal(null)} />}
+      {eventoModal && <EventoMonitoresModal evento={eventoModal} actividades={actividades} monitores={monitores} onClose={() => setEventoModal(null)} />}
     </>
+  )
+}
+
+/** Monitores de un evento de la empresa (cumpleaños…): quitar/añadir solo en ese evento. */
+function EventoMonitoresModal({ evento, actividades, monitores, onClose }: {
+  evento: Actividad; actividades: Actividad[]; monitores: Monitor[]; onClose: () => void
+}) {
+  const [error, setError] = useState('')
+  const [loading, start] = useTransition()
+  const asignados = [...new Set(actividades.filter(a => a.evento_id === evento.evento_id).map(a => a.monitor_id))]
+  const lite = monitores.filter(m => m.estado !== 'inactivo' || asignados.includes(m.id))
+    .map(m => ({ id: m.id, nombre: `${m.nombre} ${m.apellidos}`.trim() || m.email }))
+  const ev = { id: evento.evento_id!, fecha: evento.fecha, titulo: evento.actividad.replace(/^⚡\s*/, ''), servicio: '', categoria: '', tipo: 'reserva' as const }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl">
+        <div className="bg-pm-navy text-white px-5 py-4 flex items-center justify-between rounded-t-2xl">
+          <div className="font-black text-lg">Monitores del evento</div>
+          <button onClick={onClose} className="text-white/60 hover:text-white text-xl">✕</button>
+        </div>
+        <div className="p-5 space-y-2 text-pm-navy">
+          <div className="font-bold">{ev.titulo}</div>
+          <div className="text-sm text-gray-500 capitalize">{fechaLarga(evento.fecha)}{evento.hora_inicio ? ` · ${evento.hora_inicio}${evento.hora_fin ? `–${evento.hora_fin}` : ''}` : ''}</div>
+          <MonitoresEvento evento={ev} monitores={lite} asignados={asignados} puedeEditar abiertoInicial
+            onGuardar={(e, ids) => start(async () => {
+              const r = await asignarMonitoresEvento(e.id, ids, e.titulo)
+              if (!r.ok) setError(r.error || 'No se pudo guardar'); else onClose()
+            })} />
+          {loading && <p className="text-xs text-gray-400">Guardando…</p>}
+          {error && <p className="text-red-600 text-sm">{error}</p>}
+        </div>
+      </div>
+    </div>
   )
 }
 

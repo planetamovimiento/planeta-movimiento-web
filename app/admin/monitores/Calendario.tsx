@@ -11,21 +11,34 @@ const fechaLarga = (s: string) => new Intl.DateTimeFormat('es-ES', { weekday: 'l
 
 type Vista = 'dia' | 'semana' | 'mes'
 
-export default function Calendario({ actividades, nombreMonitor, onEditarActividad, onExportar }: {
+export default function Calendario({ actividades, nombreMonitor, onEditarActividad, onEditarEvento, onExportar }: {
   actividades: Actividad[]
   nombreMonitor?: (id: string) => string
   /** Si se pasa (admin), al pulsar una actividad se abre su edición. */
   onEditarActividad?: (a: Actividad) => void
+  /** Si se pasa (admin), al pulsar un evento de la empresa (⚡) se editan sus monitores. */
+  onEditarEvento?: (a: Actividad) => void
   onExportar?: () => void
 }) {
   const [vista, setVista] = useState<Vista>('semana')
   const [ref, setRef] = useState(() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d })
 
+  // Un mismo evento (p. ej. un cumpleaños con 2 monitores) sale una sola vez con
+  // todos sus nombres: monitor_id de la copia lleva los ids separados por comas.
   const porFecha = useMemo(() => {
     const m = new Map<string, Actividad[]>()
-    for (const a of actividades) { (m.get(a.fecha) ?? m.set(a.fecha, []).get(a.fecha)!).push(a) }
+    const vistos = new Map<string, Actividad>()
+    for (const a of actividades) {
+      const previo = nombreMonitor && a.evento_id ? vistos.get(a.evento_id) : undefined
+      if (previo) { previo.monitor_id += `,${a.monitor_id}`; continue }
+      const copia = { ...a }
+      if (a.evento_id) vistos.set(a.evento_id, copia)
+      ;(m.get(a.fecha) ?? m.set(a.fecha, []).get(a.fecha)!).push(copia)
+    }
     return m
-  }, [actividades])
+  }, [actividades, nombreMonitor])
+  const nombres = (ids: string) => (nombreMonitor ? ` · ${ids.split(',').map(nombreMonitor).join(', ')}` : '')
+  const editar = (a: Actividad) => (a.auto ? (a.evento_id ? onEditarEvento : undefined) : onEditarActividad)
 
   const hoy = iso(new Date())
   const mover = (n: number) => setRef(d => { const x = new Date(d); if (vista === 'mes') x.setMonth(x.getMonth() + n); else if (vista === 'semana') x.setDate(x.getDate() + n * 7); else x.setDate(x.getDate() + n); return x })
@@ -35,11 +48,12 @@ export default function Calendario({ actividades, nombreMonitor, onEditarActivid
     : `Semana del ${new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(lunesDe(ref))}`
 
   const Chip = ({ a }: { a: Actividad }) => {
-    const contenido = <>{a.hora_inicio && <span className="font-bold">{a.hora_inicio} </span>}{a.actividad}{nombreMonitor ? ` · ${nombreMonitor(a.monitor_id)}` : ''}</>
-    const titulo = `${a.hora_inicio || ''} ${a.actividad}${a.lugar ? ' · ' + a.lugar : ''}${onEditarActividad ? ' · pulsa para editar' : ''}`
+    const fn = editar(a)
+    const contenido = <>{a.hora_inicio && <span className="font-bold">{a.hora_inicio} </span>}{a.actividad}{nombres(a.monitor_id)}</>
+    const titulo = `${a.hora_inicio || ''} ${a.actividad}${nombres(a.monitor_id)}${a.lugar ? ' · ' + a.lugar : ''}${fn ? ' · pulsa para editar' : ''}`
     const cls = `block w-full text-left text-[11px] leading-tight rounded px-1.5 py-0.5 truncate ${a.auto ? 'bg-blue-50 text-blue-700' : 'bg-pm-red-light text-pm-red'}`
-    return onEditarActividad && !a.auto
-      ? <button type="button" onClick={() => onEditarActividad(a)} className={`${cls} hover:bg-pm-red hover:text-white cursor-pointer`} title={titulo}>{contenido}</button>
+    return fn
+      ? <button type="button" onClick={() => fn(a)} className={`${cls} hover:bg-pm-red hover:text-white cursor-pointer`} title={titulo}>{contenido}</button>
       : <div className={cls} title={titulo}>{contenido}</div>
   }
 
@@ -118,17 +132,18 @@ export default function Calendario({ actividades, nombreMonitor, onEditarActivid
         return acts.length ? (
           <div className="space-y-2">
             {acts.map(a => {
+              const fn = editar(a)
               const fila = (
                 <>
                   <div className="text-pm-red font-black text-sm w-28 shrink-0">{a.hora_inicio || '—'}{a.hora_fin ? ` – ${a.hora_fin}` : ''}</div>
                   <div className="min-w-0">
-                    <div className="font-bold text-pm-navy text-sm">{a.actividad}{nombreMonitor ? ` · ${nombreMonitor(a.monitor_id)}` : ''}</div>
+                    <div className="font-bold text-pm-navy text-sm">{a.actividad}{nombres(a.monitor_id)}</div>
                     <div className="text-xs text-gray-500">{[a.lugar, a.grupo].filter(Boolean).join(' · ')}{a.observaciones ? ` — ${a.observaciones}` : ''}</div>
                   </div>
                 </>
               )
-              return onEditarActividad && !a.auto
-                ? <button key={a.id} type="button" onClick={() => onEditarActividad(a)} className="w-full flex items-start gap-3 border border-gray-100 rounded-xl p-3 text-left hover:border-pm-red/50 hover:bg-pm-red-light/20">{fila}<span className="ml-auto text-gray-300 text-xs self-center">✎ editar</span></button>
+              return fn
+                ? <button key={a.id} type="button" onClick={() => fn(a)} className="w-full flex items-start gap-3 border border-gray-100 rounded-xl p-3 text-left hover:border-pm-red/50 hover:bg-pm-red-light/20">{fila}<span className="ml-auto text-gray-300 text-xs self-center">✎ {a.auto ? 'monitores' : 'editar'}</span></button>
                 : <div key={a.id} className="flex items-start gap-3 border border-gray-100 rounded-xl p-3">{fila}</div>
             })}
           </div>
