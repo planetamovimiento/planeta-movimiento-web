@@ -543,6 +543,7 @@ export default function ClubInscripcionesClient({
                     <td className="px-4 py-2.5 sticky left-0 bg-white z-10">
                       <div className="font-semibold text-pm-navy whitespace-nowrap">
                         {a.nombre} <span className="text-gray-500">{a.apellidos}</span>
+                        <FirmaBadge f={a.autorizacion} />
                         {a.periodoInicio && (
                           <span className={`ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full ${a.periodoInicio.startsWith('Septiembre') ? 'bg-pm-red/10 text-pm-red' : 'bg-blue-50 text-blue-700'}`}
                             title={`Empieza en ${a.periodoInicio}`}>
@@ -905,7 +906,7 @@ function FichaAlumno({ a, puedeEditar, puedeBorrar, actividades, gruposActividad
       <div className="relative w-full max-w-lg bg-white h-full overflow-y-auto shadow-2xl">
         <div className="bg-pm-navy text-white px-5 py-4 flex items-center justify-between sticky top-0 z-10">
           <div>
-            <div className="font-black text-lg">{a.nombre} {a.apellidos}</div>
+            <div className="font-black text-lg">{a.nombre} {a.apellidos} <FirmaBadge f={a.autorizacion} /></div>
             <div className="text-white/60 text-xs">{a.actividad || 'Sin actividad'} · {temporadaDisplay(a.temporada)}{a.periodoInicio ? ` · Empieza: ${a.periodoInicio}` : ''}{a.esSocio ? ' · Socio' : ''}</div>
           </div>
           <button onClick={onClose} className="text-white/60 hover:text-white">
@@ -927,41 +928,41 @@ function FichaAlumno({ a, puedeEditar, puedeBorrar, actividades, gruposActividad
             </div>
           </div>
 
-          {/* Estado + importe mensual */}
-          <div>
-            <div className="text-xs font-black text-pm-navy uppercase tracking-wider mb-2">Estado e importe mensual</div>
-            <div className="grid grid-cols-5 gap-2">
-              {MESES_TEMPORADA.map(m => {
-                const estado = (a.pagos[m.key] ?? '') as EstadoPago | ''
-                const meta = estado ? ESTADO_PAGO_META[estado] : null
-                const cents = a.pagos_meta[m.key]?.importe_cents
-                return (
-                  <button key={m.key} disabled={!puedeEditar} onClick={() => onEditMes(m.key)} title="Clic para editar estado e importe"
-                    className={`flex flex-col items-center gap-0.5 rounded-xl border py-2 transition-colors ${meta ? 'border-transparent' : 'border-gray-200'} ${editableBg(estado)}`}>
-                    <span className="text-[11px] font-bold text-gray-600">{m.label}</span>
-                    <span className={`w-3.5 h-3.5 rounded-full ${meta ? meta.dot : 'bg-white border border-gray-300'}`} />
-                    <span className="text-[10px] font-bold text-gray-500 leading-none h-3">{typeof cents === 'number' && cents > 0 ? eurosCuota(cents).replace(' €', '€') : ''}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="text-xs text-gray-400 mt-2">Clic en cada mes para editar estado, importe, fecha y observación.</p>
-
-            {/* Totales de la temporada (punto 24) */}
-            {(() => {
-              const r = resumenAlumno(a)
-              return (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
-                  <ResumenDato label="Pagado" valor={eurosCuota(r.pagadoCents)} tono="text-green-700" />
-                  <ResumenDato label="Pendiente" valor={eurosCuota(r.pendienteCents)} tono="text-amber-700" />
-                  <ResumenDato label="Meses pagados" valor={String(r.pagados)} />
-                  <ResumenDato label="Meses pendientes" valor={String(r.pendientes)} />
-                  <ResumenDato label="Meses de baja" valor={String(r.bajas)} />
-                </div>
-              )
-            })()}
-          </div>
-
+          {/* Estado + importe mensual */}
+          <div>
+            <div className="text-xs font-black text-pm-navy uppercase tracking-wider mb-2">Estado e importe mensual</div>
+            <div className="grid grid-cols-5 gap-2">
+              {MESES_TEMPORADA.map(m => {
+                const estado = (a.pagos[m.key] ?? '') as EstadoPago | ''
+                const meta = estado ? ESTADO_PAGO_META[estado] : null
+                const cents = a.pagos_meta[m.key]?.importe_cents
+                return (
+                  <button key={m.key} disabled={!puedeEditar} onClick={() => onEditMes(m.key)} title="Clic para editar estado e importe"
+                    className={`flex flex-col items-center gap-0.5 rounded-xl border py-2 transition-colors ${meta ? 'border-transparent' : 'border-gray-200'} ${editableBg(estado)}`}>
+                    <span className="text-[11px] font-bold text-gray-600">{m.label}</span>
+                    <span className={`w-3.5 h-3.5 rounded-full ${meta ? meta.dot : 'bg-white border border-gray-300'}`} />
+                    <span className="text-[10px] font-bold text-gray-500 leading-none h-3">{typeof cents === 'number' && cents > 0 ? eurosCuota(cents).replace(' €', '€') : ''}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-xs text-gray-400 mt-2">Clic en cada mes para editar estado, importe, fecha y observación.</p>
+
+            {/* Totales de la temporada (punto 24) */}
+            {(() => {
+              const r = resumenAlumno(a)
+              return (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+                  <ResumenDato label="Pagado" valor={eurosCuota(r.pagadoCents)} tono="text-green-700" />
+                  <ResumenDato label="Pendiente" valor={eurosCuota(r.pendienteCents)} tono="text-amber-700" />
+                  <ResumenDato label="Meses pagados" valor={String(r.pagados)} />
+                  <ResumenDato label="Meses pendientes" valor={String(r.pendientes)} />
+                  <ResumenDato label="Meses de baja" valor={String(r.bajas)} />
+                </div>
+              )
+            })()}
+          </div>
+
 
           {/* Datos personales */}
           <div className="grid grid-cols-2 gap-x-4 gap-y-2">
@@ -1585,5 +1586,17 @@ function ModalConfigTemporada({ cfg, onClose, onGuardar }: {
         </div>
       </div>
     </div>
+  )
+}
+
+/** ✍️ = la familia ha firmado la autorización de imagen (verde: los 4 usos; ámbar: solo algunos). */
+function FirmaBadge({ f }: { f?: Alumno['autorizacion'] }) {
+  if (!f) return null
+  const todos = f.usos === 4
+  return (
+    <span className={`ml-1.5 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full ${todos ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}
+      title={`Autorización de imagen firmada el ${new Date(f.fecha).toLocaleDateString('es-ES')} · autoriza ${f.usos} de 4 usos`}>
+      ✍️{todos ? '' : ` ${f.usos}/4`}
+    </span>
   )
 }

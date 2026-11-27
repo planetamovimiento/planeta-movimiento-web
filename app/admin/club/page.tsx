@@ -4,6 +4,7 @@ import { AdminHeader } from '@/components/admin/ui'
 import { esSoloSocio, type Alumno, type Grupo, type EstadoGeneral, type EstadoPago, type PagoMes } from '@/lib/club/constants'
 import { getTemporadaActiva } from '@/lib/config/store'
 import { getClubConfig } from '@/lib/club/config'
+import { firmasPorInscripcion } from '@/lib/autorizaciones/store'
 import ClubInscripcionesClient from './ClubInscripcionesClient'
 
 type SubRow = {
@@ -97,6 +98,12 @@ export default async function ClubPage() {
       fecha_baja: g?.fecha_baja ?? null,
     }
   })
+
+  // Autorización de imagen firmada (Portal de Familias o enlace /autorizacion).
+  const firmas = await firmasPorInscripcion(alumnos.map(a => ({
+    id: a.id, email: a.email, nombres: [a.nombreCompleto, `${a.nombre} ${a.apellidos}`],
+  })))
+  for (const a of alumnos) a.autorizacion = firmas[a.id] ?? null
 
   return (
     <>

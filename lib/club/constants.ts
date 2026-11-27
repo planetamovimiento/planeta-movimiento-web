@@ -174,6 +174,8 @@ export type Alumno = {
   whatsapp_url: string
   fecha_alta: string | null
   fecha_baja: string | null
+  /** Autorización de imagen firmada por la familia (fecha ISO + nº de usos autorizados de 4). null = sin firmar. */
+  autorizacion?: { fecha: string; usos: number } | null
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────

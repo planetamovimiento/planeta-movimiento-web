@@ -107,6 +107,30 @@ export async function vigentesDeFamilia(familiaId: string, email: string): Promi
   return ultimaPor([...(a.data ?? []), ...(b.data ?? [])] as Autorizacion[], x => normNombre(x.menor_nombre))
 }
 
+export type FirmaResumen = { fecha: string; usos: number }
+
+/**
+ * Para Admin → Club: la firma vigente de cada inscripción (por id de inscripción
+ * si se firmó en el portal; si no, por correo + nombre del menor). {} si la tabla no existe.
+ */
+export async function firmasPorInscripcion(alumnos: { id: string; email: string; nombres: string[] }[]): Promise<Record<string, FirmaResumen>> {
+  const { data, error } = await createAdminClient().from('autorizaciones_imagen')
+    .select('created_at, submission_id, tutor_email, menor_nombre, web, redes, material, memorias').limit(5000)
+  if (error || !data) return {}
+  const filas = data as Autorizacion[]
+  const porSub = ultimaPor(filas.filter(f => f.submission_id), f => f.submission_id!)
+  const porNombre = ultimaPor(filas, f => `${f.tutor_email}|${normNombre(f.menor_nombre)}`)
+  const out: Record<string, FirmaResumen> = {}
+  for (const a of alumnos) {
+    const email = a.email.trim().toLowerCase()
+    const f = [porSub.get(a.id), ...a.nombres.map(n => porNombre.get(`${email}|${normNombre(n)}`))]
+      .filter((x): x is Autorizacion => !!x)
+      .sort((x, y) => y.created_at.localeCompare(x.created_at))[0]
+    if (f) out[a.id] = { fecha: f.created_at, usos: [f.web, f.redes, f.material, f.memorias].filter(Boolean).length }
+  }
+  return out
+}
+
 /** Para el admin: la vigente de cada menor (mismo correo + mismo nombre) y el nº total de firmas. */
 export async function vigentesAdmin(): Promise<{ lista: Autorizacion[]; total: number; activada: boolean }> {
   const { data, error } = await createAdminClient().from('autorizaciones_imagen')
