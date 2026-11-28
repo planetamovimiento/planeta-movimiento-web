@@ -60,8 +60,9 @@ create index if not exists idx_navidad_reservas_email on navidad_reservas(client
 
 -- ── Ocupación: confirmadas + pendientes aún no caducadas ─────────────────────
 -- Las reservas pendientes caducadas liberan su plaza solas (no hace falta
--- ningún proceso de limpieza).
-create or replace view navidad_ocupacion as
+-- ningún proceso de limpieza). security_invoker: respeta el RLS de quien
+-- consulta (solo el servidor con service-role la lee).
+create or replace view navidad_ocupacion with (security_invoker = true) as
 select p.id as pase_id,
        coalesce(sum(r.plazas) filter (
          where r.estado = 'confirmada'
