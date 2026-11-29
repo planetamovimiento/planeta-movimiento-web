@@ -10,8 +10,8 @@
 
 export const CANCELACION_TRAMOS: { cuando: string; devolucion: string }[] = [
   { cuando: 'Con 15 días o más de antelación', devolucion: 'devolución del 100 %' },
-  { cuando: 'Entre 14 días y 48 horas antes', devolucion: 'devolución del 50 %' },
-  { cuando: 'Con menos de 48 horas o si no se asiste', devolucion: 'sin devolución' },
+  { cuando: 'Entre 14 y 7 días antes', devolucion: 'devolución del 50 %' },
+  { cuando: 'Con menos de 7 días o si no se asiste', devolucion: 'sin devolución' },
 ]
 
 export const CANCELACION_NOTAS: string[] = [

@@ -18,7 +18,7 @@ const TITULAR = {
   instalaciones: 'Polígono Los Palancares, 8, 16004 Cuenca',
 }
 
-const ACTUALIZACION = '6 de junio de 2026'
+const ACTUALIZACION = '29 de noviembre de 2026'
 
 export default function TerminosPage() {
   return (
