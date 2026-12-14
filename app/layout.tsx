@@ -21,15 +21,12 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_ES',
     siteName: SITE_NAME,
-    url: SITE_URL,
-    title: 'Planeta Movimiento — Educación, deporte y ocio en Cuenca',
-    description: SITE_DESCRIPTION,
-    // La imagen la genera app/opengraph-image.tsx (texto siempre actualizado).
+    // Sin title, description ni url a propósito: cada página pone los suyos (si se
+    // fijan aquí, todas las heredan y al compartir salen iguales). La imagen la
+    // pone el opengraph-image.tsx de cada página.
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Planeta Movimiento — Educación, deporte y ocio en Cuenca',
-    description: SITE_DESCRIPTION,
   },
   // El icono de la pestaña lo toma Next de app/icon.png y app/apple-icon.png (el logo).
 }
