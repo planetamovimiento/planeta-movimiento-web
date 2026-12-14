@@ -1,5 +1,4 @@
 import { ImageResponse } from 'next/og'
-import sharp from 'sharp'
 import { SITE_URL } from './seo'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,6 +12,10 @@ import { SITE_URL } from './seo'
 export const OG_SIZE = { width: 1200, height: 630 }
 export const OG_CONTENT_TYPE = 'image/jpeg'
 
+// Se carga al dibujar y no arriba: Next importa este módulo también para los
+// metadatos de cada página, y un fallo de sharp no debe poder tumbarlas.
+const getSharp = async () => (await import('sharp')).default
+
 // En local, las fotos de /public se leen del propio servidor de desarrollo.
 const BASE = process.env.NODE_ENV === 'development' ? `http://localhost:${process.env.PORT || 3000}` : SITE_URL
 
@@ -22,12 +25,14 @@ async function recorte(src: string, y: number): Promise<Buffer | null> {
     const res = await fetch(new URL(src, BASE), { signal: AbortSignal.timeout(8000) })
     if (!res.ok) return null
     const { width, height } = OG_SIZE
+    const sharp = await getSharp()
     const { data, info } = await sharp(Buffer.from(await res.arrayBuffer()))
       .rotate().resize(width, height, { fit: 'outside' }).toBuffer({ resolveWithObject: true })
     return await sharp(data).extract({
       left: Math.round((info.width - width) / 2), top: Math.round((info.height - height) * y), width, height,
     }).jpeg({ quality: 82 }).toBuffer()
-  } catch {
+  } catch (e) {
+    console.error('og: no se pudo preparar la imagen', src, e)
     return null
   }
 }
@@ -85,5 +90,11 @@ export async function ogImage({ titulo, subtitulo, kicker = 'PLANETA MOVIMIENTO 
     ),
     { ...OG_SIZE },
   )
-  return jpeg(await sharp(Buffer.from(await card.arrayBuffer())).jpeg({ quality: 82 }).toBuffer())
+  const png = Buffer.from(await card.arrayBuffer())
+  try {
+    const sharp = await getSharp()
+    return jpeg(await sharp(png).jpeg({ quality: 82 }).toBuffer())
+  } catch {
+    return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } })
+  }
 }
