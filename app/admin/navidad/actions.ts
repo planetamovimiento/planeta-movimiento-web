@@ -92,11 +92,49 @@ export async function cambiarAforoNavidad(paseId: string, aforo: number): Promis
   return { ok: true }
 }
 
+const valida = (h: string) => /^\d{1,2}:\d{2}$/.test((h || '').trim())
+/** '9:30' → '09:30', para que los pases se ordenen bien por hora. */
+const hhmm = (h: string) => h.trim().padStart(5, '0')
+
+/** Crea un pase nuevo (fecha + hora). */
+export async function crearPaseNavidad(fecha: string, hora: string, horaFin: string, aforo: number): Promise<Resultado> {
+  const a = await exigirEdicion()
+  if (!a.ok) return a
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return { ok: false, error: 'Elige la fecha del pase.' }
+  if (!valida(hora) || !valida(horaFin)) return { ok: false, error: 'Las horas van en formato 10:00.' }
+  const n = Math.trunc(Number(aforo) || 0)
+  if (n < 1 || n > 200) return { ok: false, error: 'El aforo tiene que estar entre 1 y 200.' }
+
+  const db = createAdminClient()
+  const { error } = await db.from('navidad_pases').insert({ fecha, hora: hhmm(hora), hora_fin: hhmm(horaFin), aforo: n })
+  if (error) {
+    return { ok: false, error: error.code === '23505' ? 'Ya existe un pase ese día a esa hora.' : 'No se pudo crear el pase.' }
+  }
+  await logActivity({ actorEmail: a.email, accion: `Pase de Navidad creado: ${fecha} ${hhmm(hora)}`, entidad: 'navidad', entidadId: fecha })
+  refrescar()
+  return { ok: true }
+}
+
+/** Borra un pase que no tiene ninguna reserva (ni siquiera antigua o cancelada). */
+export async function borrarPaseNavidad(paseId: string): Promise<Resultado> {
+  const a = await exigirEdicion()
+  if (!a.ok) return a
+  const db = createAdminClient()
+  const { count } = await db.from('navidad_reservas').select('id', { count: 'exact', head: true }).eq('pase_id', paseId)
+  if ((count ?? 0) > 0) {
+    return { ok: false, error: 'Ese pase tiene reservas (aunque sean antiguas o sin pagar): no se puede borrar. Usa «Bloquear» para que no se venda.' }
+  }
+  const { error } = await db.from('navidad_pases').delete().eq('id', paseId)
+  if (error) return { ok: false, error: 'No se pudo borrar el pase.' }
+  await logActivity({ actorEmail: a.email, accion: 'Pase de Navidad borrado', entidad: 'navidad', entidadId: paseId })
+  refrescar()
+  return { ok: true }
+}
+
 /** Cambia la hora de un pase futuro (solo si todavía no ha vendido nada). */
 export async function cambiarHoraPaseNavidad(paseId: string, hora: string, horaFin: string): Promise<Resultado> {
   const a = await exigirEdicion()
   if (!a.ok) return a
-  const valida = (h: string) => /^\d{1,2}:\d{2}$/.test((h || '').trim())
   if (!valida(hora) || !valida(horaFin)) return { ok: false, error: 'Las horas van en formato 10:00.' }
 
   const db = createAdminClient()
@@ -104,7 +142,7 @@ export async function cambiarHoraPaseNavidad(paseId: string, hora: string, horaF
   if (Number((ocup as { ocupadas?: number } | null)?.ocupadas ?? 0) > 0) {
     return { ok: false, error: 'Ese pase ya tiene entradas vendidas: no se le puede cambiar la hora.' }
   }
-  const { error } = await db.from('navidad_pases').update({ hora: hora.trim(), hora_fin: horaFin.trim() }).eq('id', paseId)
+  const { error } = await db.from('navidad_pases').update({ hora: hhmm(hora), hora_fin: hhmm(horaFin) }).eq('id', paseId)
   if (error) return { ok: false, error: 'No se pudo cambiar el horario.' }
   await logActivity({ actorEmail: a.email, accion: `Horario de un pase de Navidad a ${hora}–${horaFin}`, entidad: 'navidad', entidadId: paseId })
   refrescar()

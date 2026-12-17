@@ -51,22 +51,40 @@ const EXPERIENCIAS = [
   },
 ]
 
-const FAQS = [
+const lista = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`
+
+/** "El 19: 12:00 y 18:00. El 20: 12:00." a partir de los pases a la venta. */
+function textoHorarios(grupos: { fecha: string; pases: { hora: string; bloqueado: boolean }[] }[]): string {
+  const dias = grupos
+    .map(g => ({ dia: Number(g.fecha.slice(8, 10)), horas: g.pases.filter(p => !p.bloqueado).map(p => p.hora) }))
+    .filter(d => d.horas.length > 0)
+  if (dias.length === 0) return 'Publicaremos los horarios en breve.'
+  return dias.map(d => `El ${d.dia}: ${lista(d.horas)}.`).join(' ') + ' Elige el que mejor os venga en el calendario de reserva.'
+}
+
+function faqs(cfg: { pctGrupo: number; minGrupo: number; pctSocio: number }, aforo: number, horarios: string) {
+  const descuentos = cfg.pctGrupo === cfg.pctSocio
+    ? `No se suman: si cumples los dos, se aplica un único ${cfg.pctGrupo} %.`
+    : 'No se suman: si cumples los dos, se aplica el de grupo.'
+  return [
   { q: '¿Cuánto dura la visita?', a: 'Entre una hora y cuarto y una hora y veinte, repartidos en las tres partes de la experiencia: el taller de cartas, la fábrica de juguetes y la visita a Papá Noel. Después de cada pase dejamos unos minutos para recoger y preparar el siguiente.' },
   { q: '¿Para qué edades es?', a: 'Está pensada para familias con niños. No hay edad mínima: los bebés menores de 2 años entran gratis, y los más mayores participan en todas las misiones.' },
   { q: '¿Los bebés pagan entrada?', a: 'Los menores de 2 años no pagan, pero hay que incluirlos en la reserva porque ocupan plaza dentro del aforo del pase.' },
   { q: '¿Pueden entrar los niños solos?', a: 'No. Los menores tienen que venir acompañados por un adulto responsable durante toda la visita, y ese adulto necesita su propia entrada.' },
-  { q: '¿Cuánta gente entra en cada pase?', a: 'Como mucho 25 personas por pase, contando niños, adultos y bebés. Así la visita es tranquila y todos ven bien cada parte.' },
-  { q: '¿Qué descuentos hay?', a: 'Un 15 % en reservas de 6 o más entradas de pago, y otro 15 % para socios del Club Deportivo Origen. No se suman: si cumples los dos, se aplica un único 15 %.' },
-  { q: '¿Qué horarios hay?', a: 'El 19 hay un pase de mañana (12:00) y uno de tarde (18:00). El 20 solo hay pase de mañana (12:00). El 23 hay tres pases de tarde (16:30, 18:00 y 19:30). El 24 de diciembre hay un pase de mañana (10:30).' },
+  { q: '¿Cuánta gente entra en cada pase?', a: `Como mucho ${aforo} personas por pase, contando niños, adultos y bebés. Así la visita es tranquila y todos ven bien cada parte.` },
+  { q: '¿Qué descuentos hay?', a: `Un ${cfg.pctGrupo} % en reservas de ${cfg.minGrupo} o más entradas de pago, y un ${cfg.pctSocio} % para socios del Club Deportivo Origen. ${descuentos}` },
+  { q: '¿Qué horarios hay?', a: horarios },
   { q: '¿Cómo sé que mi reserva está confirmada?', a: 'Al terminar el pago recibes un correo con tu localizador y los datos del pase. Si no llega el correo, escríbenos: sin localizador no hay reserva confirmada.' },
-]
+  ]
+}
 
 export default async function FabricaPapaNoelPage() {
   const [cfg, pases] = await Promise.all([getAjustesNavidad(), getPases()])
   const grupos = agruparPorFecha(pases)
   const fechas = grupos.map(g => g.fecha)
   const plazasLibres = pases.reduce((s, p) => s + (p.bloqueado ? 0 : p.libres), 0)
+  const aforo = Math.max(0, ...pases.map(p => p.aforo)) || 25
+  const FAQS = faqs(cfg, aforo, textoHorarios(grupos))
 
   const dibujos = [
     <DibujoCartas key="c" className="w-full h-full" />,
@@ -100,7 +118,7 @@ export default async function FabricaPapaNoelPage() {
               </p>
 
               <div className="flex flex-wrap gap-2 mt-6">
-                {[textoFechas(fechas), `${DURACION} de experiencia`, 'Plazas limitadas: 25 por pase'].map(t => (
+                {[textoFechas(fechas), `${DURACION} de experiencia`, `Plazas limitadas: ${aforo} por pase`].map(t => (
                   <span key={t} className="bg-white/10 border border-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-full">{t}</span>
                 ))}
               </div>
@@ -197,7 +215,7 @@ export default async function FabricaPapaNoelPage() {
               <div className="text-amber-300 font-black">Socios del club · −{cfg.pctSocio} %</div>
               <p className="text-white/80 text-sm mt-1">
                 Para socios del Club Deportivo Origen. Comprobamos el nº de socio con el correo del Portal de
-                Familias. Los descuentos no se suman: si cumples los dos, se aplica un único 15 %.
+                Familias. Los descuentos no se suman: si cumples los dos, se aplica {cfg.pctGrupo === cfg.pctSocio ? `un único ${cfg.pctSocio} %` : 'el de grupo'}.
               </p>
             </div>
           </div>

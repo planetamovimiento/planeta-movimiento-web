@@ -6,7 +6,7 @@ import { eurosDeCents } from '@/lib/navidad/precios'
 import type { NavidadAjustes, PaseVista, ReservaNavidad, ResumenNavidad } from '@/lib/navidad/store'
 import {
   guardarAjustesNavidad, bloquearPaseNavidad, cambiarAforoNavidad, cambiarHoraPaseNavidad,
-  marcarAsistenciaNavidad, cancelarReservaNavidad,
+  marcarAsistenciaNavidad, cancelarReservaNavidad, crearPaseNavidad, borrarPaseNavidad,
 } from './actions'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -172,6 +172,10 @@ export default function NavidadClient({ cfg, pases, reservas, resumen, puedeEdit
       {/* ── Pases ───────────────────────────────────────────────────────────── */}
       {tab === 'pases' && (
         <div className="space-y-4">
+          {puedeEditar && (
+            <NuevoPase disabled={pendiente}
+              onCrear={(f, h, hf, af) => correr(() => crearPaseNavidad(f, h, hf, af), 'Pase creado: ya está a la venta en la web')} />
+          )}
           {porFecha.map(([fecha, lista]) => (
             <div key={fecha} className="bg-white border border-gray-100 rounded-2xl p-4">
               <h3 className="font-black text-pm-navy capitalize mb-3">{fechaLarga(fecha)}</h3>
@@ -213,12 +217,20 @@ export default function NavidadClient({ cfg, pases, reservas, resumen, puedeEdit
                                 : p.estado === 'ultimas' ? 'Últimas plazas' : 'Disponible'}
                             </span>
                           </td>
-                          <td className="text-right">
+                          <td className="text-right whitespace-nowrap">
                             {puedeEditar && (
                               <button disabled={pendiente}
                                 onClick={() => correr(() => bloquearPaseNavidad(p.id, !p.bloqueado), p.bloqueado ? 'Pase reabierto' : 'Pase bloqueado')}
                                 className="text-xs font-bold text-pm-red hover:underline">
                                 {p.bloqueado ? 'Reabrir' : 'Bloquear'}
+                              </button>
+                            )}
+                            {puedeEditar && p.ocupadas === 0 && (
+                              <button disabled={pendiente}
+                                onClick={() => confirm(`¿Borrar el pase del ${fechaLarga(p.fecha)} a las ${p.hora}? Desaparece de la web.`)
+                                  && correr(() => borrarPaseNavidad(p.id), 'Pase borrado')}
+                                className="text-xs font-bold text-gray-500 hover:text-red-700 hover:underline ml-3">
+                                Borrar
                               </button>
                             )}
                           </td>
@@ -404,9 +416,9 @@ export default function NavidadClient({ cfg, pases, reservas, resumen, puedeEdit
             </p>
             {([
               ['imagenHero', 'Foto principal (hero)'],
-              ['imagenCartas', 'Taller de cartas'],
-              ['imagenFabrica', 'Fábrica de juguetes'],
-              ['imagenPapaNoel', 'Papá Noel'],
+              ['imagenCartas', 'Parada 1 · Taller de cartas'],
+              ['imagenFabrica', 'Parada 2 · Fábrica de juguetes'],
+              ['imagenPapaNoel', 'Parada 3 · Conoce a Papá Noel'],
               ['imagenFiesta', 'Fiesta de despedida'],
             ] as [keyof NavidadAjustes, string][]).map(([clave, titulo]) => (
               <div key={clave}>
@@ -425,6 +437,52 @@ export default function NavidadClient({ cfg, pases, reservas, resumen, puedeEdit
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Formulario para abrir un pase nuevo (p. ej. uno que piden las familias). */
+function NuevoPase({ disabled, onCrear }: {
+  disabled: boolean
+  onCrear: (fecha: string, hora: string, horaFin: string, aforo: number) => void
+}) {
+  const [fecha, setFecha] = useState('')
+  const [hora, setHora] = useState('')
+  const [fin, setFin] = useState('')
+  const [aforo, setAforo] = useState(25)
+  const inp = 'border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-pm-red'
+  // Al poner la hora de inicio, propone el final 1 h 30 después.
+  function ponerHora(h: string) {
+    setHora(h)
+    const m = h.match(/^(\d{1,2}):(\d{2})$/)
+    if (m && !fin) {
+      const t = Number(m[1]) * 60 + Number(m[2]) + 90
+      setFin(`${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`)
+    }
+  }
+  return (
+    <div className="bg-white border-2 border-dashed border-pm-red/30 rounded-2xl p-4">
+      <h3 className="font-black text-pm-navy mb-3">➕ Añadir pase</h3>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs font-bold text-gray-500">Día<br />
+          <input type="date" value={fecha} onChange={e => setFecha(e.target.value)} className={inp} />
+        </label>
+        <label className="text-xs font-bold text-gray-500">Empieza<br />
+          <input type="time" value={hora} onChange={e => ponerHora(e.target.value)} className={inp} />
+        </label>
+        <label className="text-xs font-bold text-gray-500">Termina<br />
+          <input type="time" value={fin} onChange={e => setFin(e.target.value)} className={inp} />
+        </label>
+        <label className="text-xs font-bold text-gray-500">Plazas<br />
+          <input type="number" min={1} max={200} value={aforo} onChange={e => setAforo(Number(e.target.value))} className={`${inp} w-20`} />
+        </label>
+        <button disabled={disabled || !fecha || !hora || !fin}
+          onClick={() => { onCrear(fecha, hora, fin, aforo); setHora(''); setFin('') }}
+          className="bg-pm-red hover:bg-pm-red-dark disabled:opacity-40 text-white font-black px-5 py-2.5 rounded-xl text-sm">
+          Crear pase
+        </button>
+      </div>
+      <p className="text-[11px] text-gray-400 mt-2">Sale a la venta en la web al momento (si la venta está abierta).</p>
     </div>
   )
 }

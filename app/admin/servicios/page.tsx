@@ -32,6 +32,15 @@ export default async function ServiciosPage() {
           </div>
           <span className="ml-auto font-bold text-sm">Configurar →</span>
         </Link>
+        <Link href="/admin/navidad"
+          className="flex items-center gap-3 bg-red-800 text-white rounded-2xl px-5 py-4 hover:bg-red-900 transition-colors">
+          <span className="text-2xl">🎅</span>
+          <div>
+            <div className="font-black text-sm">La Fábrica de Papá Noel</div>
+            <div className="text-white/70 text-xs">Fechas y horarios de los pases, precios, fotos de las 3 paradas y reservas</div>
+          </div>
+          <span className="ml-auto font-bold text-sm">Gestionar →</span>
+        </Link>
         {!migrado && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 text-sm text-amber-800">
             <div className="font-black mb-1">⚙️ Falta aplicar la migración del editor</div>
