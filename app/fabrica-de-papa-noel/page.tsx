@@ -58,7 +58,7 @@ const FAQS = [
   { q: '¿Pueden entrar los niños solos?', a: 'No. Los menores tienen que venir acompañados por un adulto responsable durante toda la visita, y ese adulto necesita su propia entrada.' },
   { q: '¿Cuánta gente entra en cada pase?', a: 'Como mucho 25 personas por pase, contando niños, adultos y bebés. Así la visita es tranquila y todos ven bien cada parte.' },
   { q: '¿Qué descuentos hay?', a: 'Un 15 % en reservas de 6 o más entradas de pago, y otro 15 % para socios del Club Deportivo Origen. No se suman: si cumples los dos, se aplica un único 15 %.' },
-  { q: '¿Qué horarios hay?', a: 'El 19 y el 20 hay un pase de mañana (12:00) y dos de tarde (16:30 y 18:00). El 23 hay uno de mañana (12:00) y tres de tarde (16:30, 18:00 y 19:30). El 24 de diciembre solo hay pases de mañana (10:30 y 12:00).' },
+  { q: '¿Qué horarios hay?', a: 'El 19 hay un pase de mañana (12:00) y uno de tarde (18:00). El 20 solo hay pase de mañana (12:00). El 23 hay tres pases de tarde (16:30, 18:00 y 19:30). El 24 de diciembre hay un pase de mañana (10:30).' },
   { q: '¿Cómo sé que mi reserva está confirmada?', a: 'Al terminar el pago recibes un correo con tu localizador y los datos del pase. Si no llega el correo, escríbenos: sin localizador no hay reserva confirmada.' },
 ]
 
