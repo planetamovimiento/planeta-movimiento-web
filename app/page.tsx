@@ -12,6 +12,7 @@ import { expandirOcurrencias } from '@/lib/calendario-club/expand'
 import { colorOcurrencia } from '@/lib/calendario-club/tipos'
 import { enlaceDeEvento } from '@/lib/calendario-club/enlaces'
 import { getPases } from '@/lib/navidad/store'
+import { FABRICA_PUBLICA } from '@/lib/navidad/precios'
 import { eventosDeServicios } from '@/lib/home/agenda-servicios'
 
 export const metadata = {
@@ -102,7 +103,7 @@ export default async function HomePage() {
   // apunta también en el Calendario del Club, ese día no se duplica.
   const yaApuntada = new Set(agenda.filter(e => /pap[aá] noel/i.test(e.titulo)).map(e => e.fecha))
   const diasFabrica = new Map<string, { inicio: string; fin: string }>()
-  for (const p of pasesNavidad) {
+  for (const p of FABRICA_PUBLICA ? pasesNavidad : []) {
     if (p.bloqueado || p.fecha < desde) continue
     const d = diasFabrica.get(p.fecha)
     diasFabrica.set(p.fecha, {

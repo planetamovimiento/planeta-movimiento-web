@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { waNegocio } from '@/lib/whatsapp'
 import { getAjustesNavidad, getPases, agruparPorFecha } from '@/lib/navidad/store'
-import { eurosDeCents } from '@/lib/navidad/precios'
+import { redirect } from 'next/navigation'
+import { eurosDeCents, FABRICA_PUBLICA } from '@/lib/navidad/precios'
 import ReservaNavidad from './ReservaNavidad'
 import { Nieve, Escena, DibujoFabrica, DibujoCartas, DibujoJuguetes, DibujoPapaNoel } from './Ilustraciones'
 
@@ -79,6 +80,8 @@ function faqs(cfg: { pctGrupo: number; minGrupo: number; pctSocio: number }, afo
 }
 
 export default async function FabricaPapaNoelPage() {
+  // Fuera de temporada: los enlaces viejos (QR, redes) llevan a la portada.
+  if (!FABRICA_PUBLICA) redirect('/')
   const [cfg, pases] = await Promise.all([getAjustesNavidad(), getPases()])
   const grupos = agruparPorFecha(pases)
   const fechas = grupos.map(g => g.fecha)

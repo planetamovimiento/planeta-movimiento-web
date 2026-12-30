@@ -5,6 +5,12 @@
 // Todo se calcula en CÉNTIMOS enteros: nunca hay redondeos raros.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Interruptor de temporada. false = la Fábrica no sale en la web pública (menú,
+ *  agenda de la portada, sitemap) y /fabrica-de-papa-noel lleva a la portada.
+ *  El panel (Admin → Fábrica de Papá Noel) y las reservas siguen igual.
+ *  Para la próxima edición: ponerlo a true y desplegar. */
+export const FABRICA_PUBLICA = false
+
 export type NavidadConfig = {
   /** Venta de entradas abierta al público. */
   ventaActiva: boolean

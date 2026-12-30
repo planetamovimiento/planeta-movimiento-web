@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/seo'
+import { FABRICA_PUBLICA } from '@/lib/navidad/precios'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date()
@@ -32,7 +33,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     p('/campamento/navidad', 0.8, 'weekly'),
     p('/campamento/semana-santa', 0.7, 'monthly'),
     p('/campamento/verano', 0.7, 'monthly'),
-    p('/fabrica-de-papa-noel', 0.8, 'weekly'),
+    ...(FABRICA_PUBLICA ? [p('/fabrica-de-papa-noel', 0.8, 'weekly')] : []),
     ...perfiles.map(s => p(`/actividades/${s}`, 0.6, 'monthly')),
     p('/club/talleres-intensivos', 0.7, 'monthly'),
     p('/planeta-shop', 0.7, 'monthly'),

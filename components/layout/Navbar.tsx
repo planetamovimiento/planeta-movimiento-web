@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { FABRICA_PUBLICA } from '@/lib/navidad/precios'
 
 type NavItem = {
   label: string
@@ -87,13 +88,13 @@ const NAV_ITEMS: NavItem[] = [
   },
   // «50 días, 50 provincias» sale del menú durante la campaña de Navidad, pero
   // la página y sus datos siguen ahí: /50dias50provincias funciona igual.
-  {
+  ...(FABRICA_PUBLICA ? [{
     label: 'Fábrica de',
     label2: 'Papá Noel',
     navidad: true,
     href: '/fabrica-de-papa-noel',
     items: [],
-  },
+  }] : []),
 ]
 
 export default function Navbar() {
